@@ -1,0 +1,631 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXContainerItemProxy section */
+		7BB3E4202DF81AB500DF96D8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7BB3E4082DF81AB400DF96D8 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7BB3E40F2DF81AB400DF96D8;
+			remoteInfo = ToiletCheck;
+		};
+		7BB3E42A2DF81AB500DF96D8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7BB3E4082DF81AB400DF96D8 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7BB3E40F2DF81AB400DF96D8;
+			remoteInfo = ToiletCheck;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		7BB3E47D2DF9AFDB00DF96D8 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		7BB3E4102DF81AB400DF96D8 /* ToiletCheck.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ToiletCheck.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7BB3E41F2DF81AB500DF96D8 /* ToiletCheckTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ToiletCheckTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7BB3E4292DF81AB500DF96D8 /* ToiletCheckUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ToiletCheckUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7BB3E4642DF9AFD900DF96D8 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		7BB3E4662DF9AFD900DF96D8 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		7B9B67CA2E64970C00A7DF99 /* Exceptions for "ToiletCheck" folder in "ToiletCheck" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 7BB3E40F2DF81AB400DF96D8 /* ToiletCheck */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		7BB3E4122DF81AB400DF96D8 /* ToiletCheck */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				7B9B67CA2E64970C00A7DF99 /* Exceptions for "ToiletCheck" folder in "ToiletCheck" target */,
+			);
+			path = ToiletCheck;
+			sourceTree = "<group>";
+		};
+		7BB3E4222DF81AB500DF96D8 /* ToiletCheckTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ToiletCheckTests;
+			sourceTree = "<group>";
+		};
+		7BB3E42C2DF81AB500DF96D8 /* ToiletCheckUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ToiletCheckUITests;
+			sourceTree = "<group>";
+		};
+		7BB3E4682DF9AFD900DF96D8 /* ToiletCheckWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ToiletCheckWidget;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7BB3E40D2DF81AB400DF96D8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7BB3E41C2DF81AB500DF96D8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7BB3E4262DF81AB500DF96D8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		7BB3E4072DF81AB400DF96D8 = {
+			isa = PBXGroup;
+			children = (
+				7BB3E4122DF81AB400DF96D8 /* ToiletCheck */,
+				7BB3E4222DF81AB500DF96D8 /* ToiletCheckTests */,
+				7BB3E42C2DF81AB500DF96D8 /* ToiletCheckUITests */,
+				7BB3E4682DF9AFD900DF96D8 /* ToiletCheckWidget */,
+				7BB3E4632DF9AFD900DF96D8 /* Frameworks */,
+				7BB3E4112DF81AB400DF96D8 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		7BB3E4112DF81AB400DF96D8 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				7BB3E4102DF81AB400DF96D8 /* ToiletCheck.app */,
+				7BB3E41F2DF81AB500DF96D8 /* ToiletCheckTests.xctest */,
+				7BB3E4292DF81AB500DF96D8 /* ToiletCheckUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		7BB3E4632DF9AFD900DF96D8 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				7BB3E4642DF9AFD900DF96D8 /* WidgetKit.framework */,
+				7BB3E4662DF9AFD900DF96D8 /* SwiftUI.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		7BB3E40F2DF81AB400DF96D8 /* ToiletCheck */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7BB3E4332DF81AB500DF96D8 /* Build configuration list for PBXNativeTarget "ToiletCheck" */;
+			buildPhases = (
+				7BB3E40C2DF81AB400DF96D8 /* Sources */,
+				7BB3E40D2DF81AB400DF96D8 /* Frameworks */,
+				7BB3E40E2DF81AB400DF96D8 /* Resources */,
+				7BB3E47D2DF9AFDB00DF96D8 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7BB3E4122DF81AB400DF96D8 /* ToiletCheck */,
+			);
+			name = ToiletCheck;
+			packageProductDependencies = (
+			);
+			productName = ToiletCheck;
+			productReference = 7BB3E4102DF81AB400DF96D8 /* ToiletCheck.app */;
+			productType = "com.apple.product-type.application";
+		};
+		7BB3E41E2DF81AB500DF96D8 /* ToiletCheckTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7BB3E4362DF81AB500DF96D8 /* Build configuration list for PBXNativeTarget "ToiletCheckTests" */;
+			buildPhases = (
+				7BB3E41B2DF81AB500DF96D8 /* Sources */,
+				7BB3E41C2DF81AB500DF96D8 /* Frameworks */,
+				7BB3E41D2DF81AB500DF96D8 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7BB3E4212DF81AB500DF96D8 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7BB3E4222DF81AB500DF96D8 /* ToiletCheckTests */,
+			);
+			name = ToiletCheckTests;
+			packageProductDependencies = (
+			);
+			productName = ToiletCheckTests;
+			productReference = 7BB3E41F2DF81AB500DF96D8 /* ToiletCheckTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		7BB3E4282DF81AB500DF96D8 /* ToiletCheckUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7BB3E4392DF81AB500DF96D8 /* Build configuration list for PBXNativeTarget "ToiletCheckUITests" */;
+			buildPhases = (
+				7BB3E4252DF81AB500DF96D8 /* Sources */,
+				7BB3E4262DF81AB500DF96D8 /* Frameworks */,
+				7BB3E4272DF81AB500DF96D8 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7BB3E42B2DF81AB500DF96D8 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7BB3E42C2DF81AB500DF96D8 /* ToiletCheckUITests */,
+			);
+			name = ToiletCheckUITests;
+			packageProductDependencies = (
+			);
+			productName = ToiletCheckUITests;
+			productReference = 7BB3E4292DF81AB500DF96D8 /* ToiletCheckUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		7BB3E4082DF81AB400DF96D8 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1640;
+				LastUpgradeCheck = 1640;
+				TargetAttributes = {
+					7BB3E40F2DF81AB400DF96D8 = {
+						CreatedOnToolsVersion = 16.4;
+					};
+					7BB3E41E2DF81AB500DF96D8 = {
+						CreatedOnToolsVersion = 16.4;
+						TestTargetID = 7BB3E40F2DF81AB400DF96D8;
+					};
+					7BB3E4282DF81AB500DF96D8 = {
+						CreatedOnToolsVersion = 16.4;
+						TestTargetID = 7BB3E40F2DF81AB400DF96D8;
+					};
+				};
+			};
+			buildConfigurationList = 7BB3E40B2DF81AB400DF96D8 /* Build configuration list for PBXProject "ToiletCheck" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				de,
+			);
+			mainGroup = 7BB3E4072DF81AB400DF96D8;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 7BB3E4112DF81AB400DF96D8 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				7BB3E40F2DF81AB400DF96D8 /* ToiletCheck */,
+				7BB3E41E2DF81AB500DF96D8 /* ToiletCheckTests */,
+				7BB3E4282DF81AB500DF96D8 /* ToiletCheckUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		7BB3E40E2DF81AB400DF96D8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7BB3E41D2DF81AB500DF96D8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7BB3E4272DF81AB500DF96D8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		7BB3E40C2DF81AB400DF96D8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7BB3E41B2DF81AB500DF96D8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7BB3E4252DF81AB500DF96D8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7BB3E4212DF81AB500DF96D8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7BB3E40F2DF81AB400DF96D8 /* ToiletCheck */;
+			targetProxy = 7BB3E4202DF81AB500DF96D8 /* PBXContainerItemProxy */;
+		};
+		7BB3E42B2DF81AB500DF96D8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7BB3E40F2DF81AB400DF96D8 /* ToiletCheck */;
+			targetProxy = 7BB3E42A2DF81AB500DF96D8 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		7BB3E4312DF81AB500DF96D8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = R9Y489FK8L;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		7BB3E4322DF81AB500DF96D8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = R9Y489FK8L;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		7BB3E4342DF81AB500DF96D8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
+				CODE_SIGN_ENTITLEMENTS = ToiletCheck/ToiletCheck.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = R9Y489FK8L;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ToiletCheck/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Loochecker;
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "Diese App benötigt Zugriff auf Ihren Standort, um öffentliche Toiletten in Ihrer Nähe anzuzeigen und Entfernungen zu berechnen.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Diese App benötigt Zugriff auf Ihren Standort, um öffentliche Toiletten in Ihrer Nähe anzuzeigen und Entfernungen zu berechnen.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = "";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.5;
+				PRODUCT_BUNDLE_IDENTIFIER = de.frederikmenke.ToiletCheck;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		7BB3E4352DF81AB500DF96D8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
+				CODE_SIGN_ENTITLEMENTS = ToiletCheck/ToiletCheckRelease.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = R9Y489FK8L;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ToiletCheck/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Loochecker;
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "Diese App benötigt Zugriff auf Ihren Standort, um öffentliche Toiletten in Ihrer Nähe anzuzeigen und Entfernungen zu berechnen.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Diese App benötigt Zugriff auf Ihren Standort, um öffentliche Toiletten in Ihrer Nähe anzuzeigen und Entfernungen zu berechnen.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = "";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.5;
+				PRODUCT_BUNDLE_IDENTIFIER = de.frederikmenke.ToiletCheck;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		7BB3E4372DF81AB500DF96D8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = R9Y489FK8L;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = de.frederikmenke.toiletcheck.ToiletCheckTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ToiletCheck.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ToiletCheck";
+			};
+			name = Debug;
+		};
+		7BB3E4382DF81AB500DF96D8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = R9Y489FK8L;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = de.frederikmenke.toiletcheck.ToiletCheckTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ToiletCheck.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ToiletCheck";
+			};
+			name = Release;
+		};
+		7BB3E43A2DF81AB500DF96D8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = R9Y489FK8L;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = de.frederikmenke.toiletcheck.ToiletCheckUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = ToiletCheck;
+			};
+			name = Debug;
+		};
+		7BB3E43B2DF81AB500DF96D8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = R9Y489FK8L;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = de.frederikmenke.toiletcheck.ToiletCheckUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = ToiletCheck;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		7BB3E40B2DF81AB400DF96D8 /* Build configuration list for PBXProject "ToiletCheck" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7BB3E4312DF81AB500DF96D8 /* Debug */,
+				7BB3E4322DF81AB500DF96D8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7BB3E4332DF81AB500DF96D8 /* Build configuration list for PBXNativeTarget "ToiletCheck" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7BB3E4342DF81AB500DF96D8 /* Debug */,
+				7BB3E4352DF81AB500DF96D8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7BB3E4362DF81AB500DF96D8 /* Build configuration list for PBXNativeTarget "ToiletCheckTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7BB3E4372DF81AB500DF96D8 /* Debug */,
+				7BB3E4382DF81AB500DF96D8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7BB3E4392DF81AB500DF96D8 /* Build configuration list for PBXNativeTarget "ToiletCheckUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7BB3E43A2DF81AB500DF96D8 /* Debug */,
+				7BB3E43B2DF81AB500DF96D8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 7BB3E4082DF81AB400DF96D8 /* Project object */;
+}
