@@ -22,6 +22,16 @@ class CloudKitManager {
     private lazy var sharedDB: CKDatabase = container.sharedCloudDatabase
     private let ownerZoneID = CKRecordZone.ID(zoneName: "LocationsZone", ownerName: CKCurrentUserDefaultName)
     private let logger = Logger(subsystem: "de.frederikmenke.ToiletCheck", category: "CloudKitManager")
+
+    // Normalisiert CKShare-URLs, damit das Fragment (#...) stets als %23 gespeichert wird.
+    // Verhindert, dass iOS/WebKit das Fragment clientseitig abschneidet oder anders interpretiert.
+    private func normalizedShareURLString(_ url: URL) -> String {
+        let raw = url.absoluteString
+        // Falls bereits korrekt kodiert, nicht doppelt encodieren.
+        if raw.contains("%23") { return raw }
+        // Nur das Hash-Zeichen ersetzen, um Über-Kodierung (z. B. von /, :) zu vermeiden.
+        return raw.replacingOccurrences(of: "#", with: "%23")
+    }
     
     // MARK: - Subscription ID Management
     enum SubID {
@@ -734,7 +744,8 @@ class CloudKitManager {
     private func createPublicInvite(code: String, shareURL: URL, locationName: String, ownerRef: String? = nil) {
         print("[DEBUG] 🎯 ERSTELLE PUBLIC INVITE:")
         print("[DEBUG] 🎯 - Code: \(code)")
-        print("[DEBUG] 🎯 - ShareURL: \(shareURL)")
+        print("[DEBUG] 🎯 - ShareURL (raw): \(shareURL)")
+        print("[DEBUG] 🎯 - ShareURL (normalized): \(normalizedShareURLString(shareURL))")
         print("[DEBUG] 🎯 - LocationName: \(locationName)")
         print("[DEBUG] 🎯 - Container: \(publicDB.databaseScope == .public ? "PUBLIC" : "NICHT PUBLIC")")
         self.saveDebugLog("🎯 ERSTELLE PUBLIC INVITE für Code: \(code), Location: \(locationName)")
@@ -745,7 +756,8 @@ class CloudKitManager {
         
         let inviteRecord = CKRecord(recordType: "Invite", recordID: recordID)
         inviteRecord["code"] = code as CKRecordValue
-        inviteRecord["shareURL"] = shareURL.absoluteString as CKRecordValue
+        let normalizedShareURL = normalizedShareURLString(shareURL)
+        inviteRecord["shareURL"] = normalizedShareURL as CKRecordValue
         inviteRecord["createdAt"] = Date() as CKRecordValue
         inviteRecord["locationName"] = locationName as CKRecordValue
         
@@ -767,7 +779,7 @@ class CloudKitManager {
         inviteRecord["expiresAt"] = expiresAt as CKRecordValue
         
         print("[DEBUG] 🎯 Record erstellt mit RecordID: \(recordID)")
-        print("[DEBUG] 🎯 Felder: code=\(code), shareURL=\(shareURL.absoluteString)")
+        print("[DEBUG] 🎯 Felder: code=\(code), shareURL(normalized)=\(normalizedShareURL)")
         
         // WICHTIG: Invite in Public DB/_defaultZone für öffentlichen Zugriff
         publicDB.save(inviteRecord) { record, error in
@@ -2604,6 +2616,30 @@ class CloudKitManager {
     func deleteLocation(location: LocationProfile, completion: @escaping (Bool) -> Void) {
         print("[DEBUG] deleteLocation: Starte Löschen von Location '\(location.name)' mit ID '\(location.id)'")
         
+        // 1. ZUERST: Lösche den zugehörigen Invite-Datensatz aus der Public Database
+        if !location.invitationCode.isEmpty {
+            print("[DEBUG] 🗑️ deleteLocation: Lösche Invite-Datensatz für Code: \(location.invitationCode)")
+            self.deleteInviteRecord(for: location.invitationCode) { inviteDeleted in
+                if inviteDeleted {
+                    print("[DEBUG] ✅ deleteLocation: Invite-Datensatz erfolgreich gelöscht")
+                } else {
+                    print("[DEBUG] ⚠️ deleteLocation: Fehler beim Löschen des Invite-Datensatzes, aber fortfahren...")
+                }
+                
+                // 2. Dann: Lösche die Location
+                self.deleteLocationInternal(location: location, completion: completion)
+            }
+        } else {
+            print("[DEBUG] ℹ️ deleteLocation: Kein InvitationCode vorhanden, lösche nur Location")
+            // Kein Invite-Code vorhanden, lösche direkt Location
+            self.deleteLocationInternal(location: location, completion: completion)
+        }
+    }
+    
+    /// Interne Hilfsfunktion zum Löschen einer Location (ohne Invite)
+    private func deleteLocationInternal(location: LocationProfile, completion: @escaping (Bool) -> Void) {
+        print("[DEBUG] deleteLocationInternal: Starte internes Löschen von Location '\(location.name)' mit ID '\(location.id)'")
+        
         // WICHTIG: Wenn keine recordID vorhanden, suche den Record über die ID
         if location.recordID == nil {
             print("[DEBUG] deleteLocation: Keine recordID vorhanden, suche Record über ID...")
@@ -2627,7 +2663,7 @@ class CloudKitManager {
                 }
                 
                 // Jetzt haben wir den Record, lösche ihn
-                print("[DEBUG] deleteLocation: Location-Record gefunden, lösche ihn...")
+                print("[DEBUG] deleteLocationInternal: Location-Record gefunden, lösche ihn...")
                 self.deleteLocationRecord(record.recordID, location: location, completion: completion)
             }
         } else {
@@ -2706,9 +2742,72 @@ class CloudKitManager {
         }
     }
 
+    // MARK: - Invite löschen
+    /// Löscht einen Invite-Datensatz aus der Public Database
+    private func deleteInviteRecord(for invitationCode: String, completion: @escaping (Bool) -> Void) {
+        print("[DEBUG] 🗑️ Lösche Invite-Record für Code: \(invitationCode)")
+        self.saveDebugLog("🗑️ Lösche Invite-Record für Code: \(invitationCode)")
+        
+        // Erstelle Record-ID basierend auf dem Code (gleiche Logik wie bei createPublicInvite)
+        let defaultZoneID = CKRecordZone.ID(zoneName: "_defaultZone", ownerName: CKCurrentUserDefaultName)
+        let recordID = CKRecord.ID(recordName: "invite_\(invitationCode)", zoneID: defaultZoneID)
+        
+        // Lösche den Invite-Record aus der Public Database
+        publicDB.delete(withRecordID: recordID) { recordID, error in
+            if let error = error {
+                print("[ERROR] ❌ Fehler beim Löschen des Invite-Records: \(error.localizedDescription)")
+                if let ckError = error as? CKError {
+                    print("[ERROR] ❌ CloudKit Fehlercode: \(ckError.code.rawValue)")
+                    // Ignoriere "Record not found" Fehler, da der Invite möglicherweise bereits gelöscht wurde
+                    if ckError.code != .unknownItem {
+                        self.saveDebugLog("❌ Fehler beim Löschen des Invite-Records: \(error.localizedDescription)", type: "error")
+                        completion(false)
+                        return
+                    } else {
+                        print("[DEBUG] ℹ️ Invite-Record bereits gelöscht oder nicht vorhanden")
+                        self.saveDebugLog("ℹ️ Invite-Record bereits gelöscht oder nicht vorhanden")
+                    }
+                } else {
+                    self.saveDebugLog("❌ Fehler beim Löschen des Invite-Records: \(error.localizedDescription)", type: "error")
+                    completion(false)
+                    return
+                }
+            } else {
+                print("[DEBUG] ✅ Invite-Record erfolgreich gelöscht für Code: \(invitationCode)")
+                self.saveDebugLog("✅ Invite-Record erfolgreich gelöscht für Code: \(invitationCode)")
+            }
+            
+            completion(true)
+        }
+    }
+
     // Löscht eine Location und alle zugehörigen Toiletten (inkl. Referenzen)
     func deleteLocationAndToilets(location: LocationProfile, completion: @escaping (Bool) -> Void) {
         print("[DEBUG] Starte Löschvorgang für Location: \(location.name) (ID: \(location.id))")
+        
+        // 1. ZUERST: Lösche den zugehörigen Invite-Datensatz aus der Public Database
+        if !location.invitationCode.isEmpty {
+            print("[DEBUG] 🗑️ Lösche Invite-Datensatz für Code: \(location.invitationCode)")
+            self.deleteInviteRecord(for: location.invitationCode) { inviteDeleted in
+                if inviteDeleted {
+                    print("[DEBUG] ✅ Invite-Datensatz erfolgreich gelöscht")
+                } else {
+                    print("[DEBUG] ⚠️ Fehler beim Löschen des Invite-Datensatzes, aber fortfahren...")
+                }
+                
+                // 2. Dann: Lösche alle Toiletten und die Location
+                self.deleteLocationAndToiletsInternal(location: location, completion: completion)
+            }
+        } else {
+            print("[DEBUG] ℹ️ Kein InvitationCode vorhanden, lösche nur Location und Toiletten")
+            // Kein Invite-Code vorhanden, lösche direkt Location und Toiletten
+            self.deleteLocationAndToiletsInternal(location: location, completion: completion)
+        }
+    }
+    
+    /// Interne Hilfsfunktion zum Löschen von Location und Toiletten (ohne Invite)
+    private func deleteLocationAndToiletsInternal(location: LocationProfile, completion: @escaping (Bool) -> Void) {
+        print("[DEBUG] Starte internen Löschvorgang für Location: \(location.name) (ID: \(location.id))")
         
         // 1. Lösche alle Toiletten, die mit dieser Location verknüpft sind
         let locationID = location.id
@@ -2734,45 +2833,77 @@ class CloudKitManager {
             // Füge Location-Record-ID hinzu
             if let locationRecordID = location.recordID {
                 recordIDsToDelete.append(locationRecordID)
+                print("[DEBUG] Verwende vorhandene Location-Record-ID: \(locationRecordID.recordName)")
             } else {
-                print("[ERROR] Location hat keine recordID - kann nicht gelöscht werden")
-                DispatchQueue.main.async { completion(false) }
-                return
-            }
-            
-            // Atomisches Löschen aller Records
-            let deleteOperation = CKModifyRecordsOperation(recordsToSave: nil, recordIDsToDelete: recordIDsToDelete)
-            deleteOperation.modifyRecordsCompletionBlock = { savedRecords, deletedRecordIDs, error in
-                DispatchQueue.main.async {
-                    if let error = error {
-                        print("[ERROR] Fehler beim atomischen Löschen: \(error.localizedDescription)")
-                        if let ckError = error as? CKError {
-                            print("[ERROR] CloudKit Fehlercode: \(ckError.code.rawValue)")
-                            print("[ERROR] CloudKit Fehlerdetails: \(ckError)")
-                        }
-                        completion(false)
+                print("[DEBUG] Location hat keine recordID - suche Record über ID...")
+                // Suche den Location-Record über die ID
+                let locationPredicate = NSPredicate(format: "id == %@", location.id)
+                let locationQuery = CKQuery(recordType: "LocationProfile", predicate: locationPredicate)
+                
+                self.privateDB.perform(locationQuery, inZoneWith: CKRecordZone.ID(zoneName: "LocationsZone", ownerName: CKCurrentUserDefaultName)) { locationRecords, locationError in
+                    if let locationError = locationError {
+                        print("[ERROR] Fehler beim Suchen der Location: \(locationError.localizedDescription)")
+                        DispatchQueue.main.async { completion(false) }
                         return
                     }
                     
-                    print("[DEBUG] Erfolgreich gelöscht: \(deletedRecordIDs?.count ?? 0) Records")
-                    print("[DEBUG] - \(toiletRecords.count) Toiletten")
-                    print("[DEBUG] - 1 Location")
+                    guard let locationRecord = locationRecords?.first else {
+                        print("[ERROR] Location mit ID '\(location.id)' nicht in CloudKit gefunden")
+                        DispatchQueue.main.async { completion(false) }
+                        return
+                    }
                     
-                    // WICHTIG: Leere den lokalen Cache nach dem Löschen
-                    self.clearLocationCache()
+                    // Füge die gefundene Location-Record-ID hinzu
+                    recordIDsToDelete.append(locationRecord.recordID)
+                    print("[DEBUG] Location-Record gefunden und hinzugefügt: \(locationRecord.recordID.recordName)")
                     
-                    // Aktualisiere die vorladene Daten nach dem Löschen
-                    self.updatePrefetchedDataAfterDelete()
-                    
-                    // Benachrichtige alle Views über die Änderung
-                    NotificationCenter.default.post(name: .reloadLocationsAndToilets, object: nil)
-                    
-                    completion(true)
+                    // Führe das atomische Löschen durch
+                    self.performAtomicDeletion(recordIDsToDelete: recordIDsToDelete, toiletRecords: toiletRecords, location: location, completion: completion)
                 }
+                return // Wichtig: Return hier, da wir asynchron weitermachen
             }
             
-            self.privateDB.add(deleteOperation)
+            // Führe das atomische Löschen durch
+            self.performAtomicDeletion(recordIDsToDelete: recordIDsToDelete, toiletRecords: toiletRecords, location: location, completion: completion)
         }
+    }
+    
+    /// Hilfsfunktion für das atomische Löschen von Records
+    private func performAtomicDeletion(recordIDsToDelete: [CKRecord.ID], toiletRecords: [CKRecord], location: LocationProfile, completion: @escaping (Bool) -> Void) {
+        print("[DEBUG] Führe atomisches Löschen durch für \(recordIDsToDelete.count) Records")
+        
+        // Atomisches Löschen aller Records
+        let deleteOperation = CKModifyRecordsOperation(recordsToSave: nil, recordIDsToDelete: recordIDsToDelete)
+        deleteOperation.modifyRecordsCompletionBlock = { savedRecords, deletedRecordIDs, error in
+            DispatchQueue.main.async {
+                if let error = error {
+                    print("[ERROR] Fehler beim atomischen Löschen: \(error.localizedDescription)")
+                    if let ckError = error as? CKError {
+                        print("[ERROR] CloudKit Fehlercode: \(ckError.code.rawValue)")
+                        print("[ERROR] CloudKit Fehlerdetails: \(ckError)")
+                    }
+                    completion(false)
+                    return
+                }
+                
+                print("[DEBUG] Erfolgreich gelöscht: \(deletedRecordIDs?.count ?? 0) Records")
+                print("[DEBUG] - \(toiletRecords.count) Toiletten")
+                print("[DEBUG] - 1 Location")
+                
+                // WICHTIG: Leere den lokalen Cache nach dem Löschen
+                self.clearLocationCache()
+                
+                // Aktualisiere die vorladene Daten nach dem Löschen
+                self.updatePrefetchedDataAfterDelete()
+                
+                // Benachrichtige alle Views über die Änderung
+                NotificationCenter.default.post(name: .reloadLocationsAndToilets, object: nil)
+                
+                completion(true)
+            }
+        }
+        
+        self.privateDB.add(deleteOperation)
     }
 
     // Aktualisiert den Status einer Toilette in CloudKit
