@@ -34,6 +34,12 @@ class AppDelegate: NSObject, UIApplicationDelegate, CLLocationManagerDelegate, U
         print("[DEBUG] App wird gestartet - Registriere für Push-Benachrichtigungen")
         CloudKitManager.shared.saveDebugLog("App wird gestartet - Registriere für Push-Benachrichtigungen")
         
+        // DATUM/ZEIT DEBUG: Überprüfe aktuelle Systemzeit
+        CloudKitManager.shared.debugCurrentDateTime()
+        
+        // ZEITZONE TEST: Teste Zeitzonen-Korrektur
+        CloudKitManager.shared.testTimezoneCorrection()
+        
         // Diagnose: Notification Settings
         UNUserNotificationCenter.current().getNotificationSettings { settings in
             DispatchQueue.main.async {

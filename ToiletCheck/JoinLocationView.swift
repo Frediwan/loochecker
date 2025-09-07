@@ -59,65 +59,78 @@ struct JoinLocationView: View {
     private func joinAction() {
         isLoading = true
         let enteredCode = code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        // EMPFOHLENE SAUBERE ARCHITEKTUR: Code → Public Invite → shareURL → CKFetchShareMetadata → CKAcceptShares
-        CloudKitManager.shared.joinLocation(usingInviteCode: enteredCode) { result in
-            isLoading = false
-            switch result {
-            case .success:
-                // InvitationCode speichern
-                var codes = self.userDefaults?.stringArray(forKey: "joinedInvitationCodes") ?? []
-                if !codes.contains(enteredCode) {
-                    codes.append(enteredCode)
-                    self.userDefaults?.set(codes, forKey: "joinedInvitationCodes")
-                    self.userDefaults?.synchronize()
-                }
+        
+        // NEUE VERBESSERTE ARCHITEKTUR: Verwendet joinLocationViaInviteCode mit spezifischer Fehlerbehandlung
+        CloudKitManager.shared.joinLocationViaInviteCode(enteredCode) { result in
+            DispatchQueue.main.async {
+                self.isLoading = false
                 
-                // Reaktive Aktualisierung: Lade den beigetretenen Standort und cache ihn
-                CloudKitManager.shared.fetchJoinedLocations(invitationCodes: [enteredCode]) { joined in
-                    DispatchQueue.main.async {
-                        // Cache die beigetretene Location
-                        if let joinedLocation = joined.first {
-                            self.cacheJoinedLocation(joinedLocation)
-                        }
-                        
-                        // Aktualisiere das MainViewModel sofort
-                        if let vm = self.mainViewModel {
-                            let existing = Set(vm.allUserLocations.map { $0.id })
-                            let toAdd = joined.filter { !existing.contains($0.id) }
-                            if !toAdd.isEmpty {
-                                vm.allUserLocations = vm.allUserLocations + toAdd
-                                print("[DEBUG] JoinLocationView: \(toAdd.count) neue Locations zum MainViewModel hinzugefügt")
+                switch result {
+                case .success(let locationID):
+                    print("[DEBUG] JoinLocationView: Erfolgreich beigetreten - LocationID: \(locationID.recordName)")
+                    
+                    // Reaktive Aktualisierung: Lade den beigetretenen Standort und cache ihn
+                    CloudKitManager.shared.fetchJoinedLocations(invitationCodes: [enteredCode]) { joined in
+                        DispatchQueue.main.async {
+                            // Cache die beigetretene Location
+                            if let joinedLocation = joined.first {
+                                self.cacheJoinedLocation(joinedLocation)
+                            }
+                            
+                            // Aktualisiere das MainViewModel sofort
+                            if let vm = self.mainViewModel {
+                                let existing = Set(vm.allUserLocations.map { $0.id })
+                                let toAdd = joined.filter { !existing.contains($0.id) }
+                                if !toAdd.isEmpty {
+                                    vm.allUserLocations = vm.allUserLocations + toAdd
+                                    print("[DEBUG] JoinLocationView: \(toAdd.count) neue Locations zum MainViewModel hinzugefügt")
+                                }
+                            }
+                            
+                            // WICHTIG: Lade alle Daten neu, um die UI zu aktualisieren
+                            if let vm = self.mainViewModel {
+                                vm.loadAllUserLocations()
+                                vm.loadData()
+                            }
+                            
+                            // Zusätzliche Notification für andere Views
+                            NotificationCenter.default.post(name: .reloadLocationsAndToilets, object: nil)
+                            
+                            // Kurze Verzögerung, damit die UI aktualisiert werden kann
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                self.presentationMode.wrappedValue.dismiss()
                             }
                         }
-                        
-                        // WICHTIG: Lade alle Daten neu, um die UI zu aktualisieren
-                        if let vm = self.mainViewModel {
-                            vm.loadAllUserLocations()
-                            vm.loadData()
-                        }
-                        
-                        // Zusätzliche Notification für andere Views
-                        NotificationCenter.default.post(name: .reloadLocationsAndToilets, object: nil)
-                        
-                        // Kurze Verzögerung, damit die UI aktualisiert werden kann
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                            presentationMode.wrappedValue.dismiss()
-                        }
                     }
-                }
-                
-            case .failure(let error):
-                print("[ERROR] Join fehlgeschlagen: \(error.localizedDescription)")
-                // Prüfe, ob der Code existiert
-                CloudKitManager.shared.inviteExists(for: enteredCode) { exists in
-                    DispatchQueue.main.async {
-                        if exists {
-                            errorMessage = "Beitritt fehlgeschlagen: \(error.localizedDescription)"
-                        } else {
-                            errorMessage = "Bitte beim Besitzer 'Einladungscode erstellen' tippen. Der eingegebene Code existiert nicht."
-                        }
-                        showError = true
+                    
+                case .failure(let joinError):
+                    print("[ERROR] JoinLocationView: Join fehlgeschlagen: \(joinError.localizedDescription)")
+                    
+                    // Spezifische Fehlerbehandlung basierend auf JoinError-Enum
+                    switch joinError {
+                    case .inviteNotFound:
+                        self.errorMessage = "Kein passender Einladungs-Code gefunden. Bitte prüfen Sie den Code oder fragen Sie den Besitzer nach einem neuen Code."
+                    case .inviteExpired:
+                        self.errorMessage = "Die Einladung ist abgelaufen. Bitte fragen Sie den Besitzer nach einem neuen Einladungscode."
+                    case .malformedShareURL:
+                        self.errorMessage = "Die Einladung ist beschädigt. Bitte fragen Sie den Besitzer nach einem neuen Einladungscode."
+                    case .fetchShareMetadata(let ckError):
+                        self.errorMessage = "Netzwerkfehler beim Laden der Einladung. Bitte versuchen Sie es erneut."
+                        print("[ERROR] FetchShareMetadata Fehler: \(ckError.localizedDescription)")
+                    case .acceptShare(let ckError):
+                        self.errorMessage = "Fehler beim Beitritt. Möglicherweise sind Sie bereits Mitglied oder die Einladung ist ungültig."
+                        print("[ERROR] AcceptShare Fehler: \(ckError.localizedDescription)")
+                    case .insufficientMetadata:
+                        self.errorMessage = "Nicht genügend Metadaten verfügbar, um dem Standort beizutreten. Bitte fragen Sie den Besitzer nach einem neuen Einladungscode."
+                    case .shareNotAvailable:
+                        self.errorMessage = "Der geteilte Standort ist nicht mehr verfügbar. Bitte fragen Sie den Besitzer nach einem neuen Einladungscode."
+                    case .networkError:
+                        self.errorMessage = "Netzwerkfehler beim Beitritt. Bitte überprüfen Sie Ihre Internetverbindung und versuchen Sie es erneut."
+                    case .unknown(let message):
+                        self.errorMessage = "Unbekannter Fehler: \(message)"
                     }
+                    
+                    self.showError = true
                 }
             }
         }

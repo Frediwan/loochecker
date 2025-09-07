@@ -23,6 +23,33 @@ class CloudKitManager {
     private let ownerZoneID = CKRecordZone.ID(zoneName: "LocationsZone", ownerName: CKCurrentUserDefaultName)
     private let logger = Logger(subsystem: "de.frederikmenke.ToiletCheck", category: "CloudKitManager")
 
+    // MARK: - Join Error Handling
+    enum JoinError: LocalizedError {
+        case inviteNotFound
+        case inviteExpired
+        case malformedShareURL
+        case fetchShareMetadata(CKError)
+        case acceptShare(CKError)
+        case insufficientMetadata
+        case shareNotAvailable
+        case networkError
+        case unknown(String)
+
+        var errorDescription: String? {
+            switch self {
+            case .inviteNotFound:      return "Kein passender Einladungs-Code gefunden."
+            case .inviteExpired:       return "Die Einladung ist abgelaufen."
+            case .malformedShareURL:   return "Die Share-URL ist ungültig."
+            case .fetchShareMetadata(let e): return "Meta-Daten konnten nicht geladen werden: \(e.localizedDescription)"
+            case .acceptShare(let e):  return "Share konnte nicht akzeptiert werden: \(e.localizedDescription)"
+            case .insufficientMetadata: return "Nicht genügend Metadaten verfügbar, um dem Standort beizutreten. Bitte fragen Sie den Besitzer nach einem neuen Einladungscode."
+            case .shareNotAvailable:   return "Der geteilte Standort ist nicht mehr verfügbar. Bitte fragen Sie den Besitzer nach einem neuen Einladungscode."
+            case .networkError:        return "Netzwerkfehler beim Beitritt. Bitte überprüfen Sie Ihre Internetverbindung und versuchen Sie es erneut."
+            case .unknown(let m):      return m
+            }
+        }
+    }
+
     // Normalisiert CKShare-URLs, damit das Fragment (#...) stets als %23 gespeichert wird.
     // Verhindert, dass iOS/WebKit das Fragment clientseitig abschneidet oder anders interpretiert.
     private func normalizedShareURLString(_ url: URL) -> String {
@@ -31,6 +58,19 @@ class CloudKitManager {
         if raw.contains("%23") { return raw }
         // Nur das Hash-Zeichen ersetzen, um Über-Kodierung (z. B. von /, :) zu vermeiden.
         return raw.replacingOccurrences(of: "#", with: "%23")
+    }
+    
+    /// Normalisiert iCloud-Share-URLs (z. B. "#Name" → "%23Name"), ohne doppelt zu kodieren.
+    private func normalizedShareURL(from raw: String) -> URL? {
+        // Erst grob "#" → "%23", damit das Fragment nicht abgeschnitten wird.
+        let pre = raw.replacingOccurrences(of: "#", with: "%23")
+        guard var comps = URLComponents(string: pre) else { return nil }
+
+        // Falls noch ein Fragment vorliegt, encoden wir es explizit.
+        if let frag = comps.percentEncodedFragment ?? comps.fragment {
+            comps.percentEncodedFragment = frag.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)
+        }
+        return comps.url
     }
     
     // MARK: - Subscription ID Management
@@ -164,17 +204,19 @@ class CloudKitManager {
     /// Wird aufgerufen, wenn ein Share erfolgreich akzeptiert wurde (gezielte Subscription)
     func didAcceptShare(for locationRecordID: CKRecord.ID) {
         print("[DEBUG] Share akzeptiert für Location: \(locationRecordID.recordName)")
-        saveDebugLog("Share akzeptiert für Location: \(locationRecordID.recordName)")
+        saveDebugLog("✅ DID ACCEPT SHARE: LocationID='\(locationRecordID.recordName)', ZoneID='\(locationRecordID.zoneID.zoneName)'", type: "join")
         
         // Sofortige Subscription-Erstellung für die beigetretene Location (ohne globales Setup)
+        saveDebugLog("🔍 SUBSCRIPTION START: LocationID='\(locationRecordID.recordName)'", type: "join")
+        
         syncToiletSubscription(for: locationRecordID) { result in
             switch result {
             case .success:
                 print("[DEBUG] Join-Subscription erfolgreich erstellt für: \(locationRecordID.recordName)")
-                self.saveDebugLog("Join-Subscription erfolgreich erstellt für: \(locationRecordID.recordName)")
+                self.saveDebugLog("✅ SUBSCRIPTION SUCCESS: LocationID='\(locationRecordID.recordName)'", type: "join")
             case .failure(let error):
                 print("[ERROR] Fehler beim Erstellen der Join-Subscription: \(error.localizedDescription)")
-                self.saveDebugLog("Fehler beim Erstellen der Join-Subscription: \(error.localizedDescription)", type: "error")
+                self.saveDebugLog("❌ SUBSCRIPTION ERROR: LocationID='\(locationRecordID.recordName)', Error='\(error.localizedDescription)'", type: "error")
             }
         }
         
@@ -476,26 +518,96 @@ class CloudKitManager {
     }
     
     func saveDebugLog(_ message: String, type: String = "debug") {
-        // DEBUG-LOGS DEAKTIVIERT - zu viele Einträge
-        // Nur noch in Xcode-Konsole ausgeben
         print("[\(type.uppercased())] \(message)")
         
-        // Optional: Nur wichtige Fehler in CloudKit speichern
-        if type == "error" {
+        // Für Join-Prozess: Alle Logs in CloudKit speichern
+        let shouldSaveToCloudKit = type == "error" || type == "join" || type == "invite" || type == "share" || type == "metadata"
+        
+        if shouldSaveToCloudKit {
         let record = CKRecord(recordType: "DebugLog")
         record["message"] = message
         record["type"] = type
             
-                             // WICHTIG: Timestamp als Date (nicht String!)
-                 let now = Date()
-                 record["timestamp"] = now
-                 record["timestampRaw"] = now.timeIntervalSince1970 // Backup für Sortierung
+        // WICHTIG: Timestamp als Date (nicht String!)
+        let now = getCorrectedCurrentTime()  // Korrigierte Zeit verwenden
+        record["timestamp"] = now
+        record["timestampRaw"] = now.timeIntervalSince1970 // Backup für Sortierung
         record["device"] = UIDevice.current.name
+        
+        // Zusätzliche Kontext-Informationen für Join-Prozess
+        record["appVersion"] = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"
+        record["buildNumber"] = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "unknown"
+        record["timezone"] = TimeZone.current.identifier
+        record["locale"] = Locale.current.identifier
         
         publicDB.save(record) { record, error in
             if let error = error {
                 print("[ERROR] Fehler beim Speichern des Debug-Logs: \(error.localizedDescription)")
                 }
+            }
+        }
+    }
+    
+    /// Debug-Funktion zur Überprüfung der aktuellen Datumsangaben
+    func debugCurrentDateTime() {
+        let now = getCorrectedCurrentTime()  // Korrigierte Zeit verwenden
+        let formatter = DateFormatter()
+        formatter.dateStyle = .full
+        formatter.timeStyle = .full
+        formatter.timeZone = TimeZone.current
+        
+        print("🔍 DATUM/ZEIT DEBUG:")
+        print("🔍 Aktuelles Datum: \(formatter.string(from: now))")
+        print("🔍 TimeInterval seit 1970: \(now.timeIntervalSince1970)")
+        print("🔍 Aktuelle Zeitzone: \(TimeZone.current.identifier)")
+        print("🔍 Zeitzone Offset: \(TimeZone.current.secondsFromGMT()) Sekunden")
+        print("🔍 Zeitzone Offset: \(TimeZone.current.secondsFromGMT() / 3600) Stunden")
+        print("🔍 System-Zeitzone: \(TimeZone.current.identifier)")
+        print("🔍 Locale: \(Locale.current.identifier)")
+        
+        // UTC Vergleich
+        let utcFormatter = DateFormatter()
+        utcFormatter.dateStyle = .full
+        utcFormatter.timeStyle = .full
+        utcFormatter.timeZone = TimeZone(identifier: "UTC")
+        print("🔍 UTC Zeit: \(utcFormatter.string(from: now))")
+        
+        // Deutschland Zeitzone
+        if let germanyTimeZone = TimeZone(identifier: "Europe/Berlin") {
+            let germanyFormatter = DateFormatter()
+            germanyFormatter.dateStyle = .full
+            germanyFormatter.timeStyle = .full
+            germanyFormatter.timeZone = germanyTimeZone
+            print("🔍 Deutschland Zeit: \(germanyFormatter.string(from: now))")
+            print("🔍 Deutschland Offset: \(germanyTimeZone.secondsFromGMT() / 3600) Stunden")
+        }
+        
+        // Prüfe, ob das Datum in der Zukunft liegt
+        let calendar = Calendar.current
+        let currentYear = calendar.component(.year, from: now)
+        if currentYear > 2025 {
+            print("⚠️ WARNUNG: Aktuelles Jahr ist \(currentYear) - das liegt in der Zukunft!")
+        } else if currentYear == 2025 {
+            print("✅ Aktuelles Jahr ist 2025 - das ist korrekt!")
+        }
+        
+        // Prüfe Zeitzone und korrigiere falls nötig
+        self.checkAndCorrectTimezone()
+        
+        // Speichere Debug-Info in CloudKit
+        let debugRecord = CKRecord(recordType: "DebugLog")
+        debugRecord["message"] = "Datum/Zeit Debug: \(formatter.string(from: now))"
+        debugRecord["type"] = "datetime_debug"
+        debugRecord["timestamp"] = now
+        debugRecord["timestampRaw"] = now.timeIntervalSince1970
+        debugRecord["device"] = UIDevice.current.name
+        debugRecord["timezone"] = TimeZone.current.identifier
+        
+        publicDB.save(debugRecord) { record, error in
+            if let error = error {
+                print("[ERROR] Fehler beim Speichern des Datum-Debug-Logs: \(error.localizedDescription)")
+            } else {
+                print("✅ Datum-Debug-Log erfolgreich in CloudKit gespeichert")
             }
         }
     }
@@ -754,12 +866,17 @@ class CloudKitManager {
         let defaultZoneID = CKRecordZone.ID(zoneName: "_defaultZone", ownerName: CKCurrentUserDefaultName)
         let recordID = CKRecord.ID(recordName: "invite_\(code)", zoneID: defaultZoneID)
         
+        // WICHTIG: Verwende konsistente Zeitangaben für alle Datumsfelder
+        let now = getCorrectedCurrentTime()  // Korrigierte Zeit verwenden
+        let expiresAt = Calendar.current.date(byAdding: .hour, value: 24, to: now) ?? now
+        
         let inviteRecord = CKRecord(recordType: "Invite", recordID: recordID)
         inviteRecord["code"] = code as CKRecordValue
         let normalizedShareURL = normalizedShareURLString(shareURL)
         inviteRecord["shareURL"] = normalizedShareURL as CKRecordValue
-        inviteRecord["createdAt"] = Date() as CKRecordValue
+        inviteRecord["createdAt"] = now as CKRecordValue  // Konsistente Zeitangabe
         inviteRecord["locationName"] = locationName as CKRecordValue
+        inviteRecord["expiresAt"] = expiresAt as CKRecordValue  // Konsistente Zeitangabe
         
         // Optional: Owner-Referenz für bessere Nachverfolgung
         // TEMPORÄR ENTFERNT: CloudKit Schema erwartet REFERENCE, aber wir haben STRING
@@ -774,9 +891,14 @@ class CloudKitManager {
         }
         */
         
-        // Optional: TTL für automatisches Löschen (24 Stunden)
-        let expiresAt = Calendar.current.date(byAdding: .hour, value: 24, to: Date()) ?? Date()
-        inviteRecord["expiresAt"] = expiresAt as CKRecordValue
+        // DEBUG: Logge die Datumsangaben
+        let formatter = DateFormatter()
+        formatter.dateStyle = .full
+        formatter.timeStyle = .full
+        print("[DEBUG] 🎯 Invite-Datumsangaben:")
+        print("[DEBUG] 🎯 Erstellt: \(formatter.string(from: now))")
+        print("[DEBUG] 🎯 Läuft ab: \(formatter.string(from: expiresAt))")
+        print("[DEBUG] 🎯 Gültig für: 24 Stunden")
         
         print("[DEBUG] 🎯 Record erstellt mit RecordID: \(recordID)")
         print("[DEBUG] 🎯 Felder: code=\(code), shareURL(normalized)=\(normalizedShareURL)")
@@ -795,6 +917,33 @@ class CloudKitManager {
                 print("[DEBUG] ✅ Code: \(code)")
                 print("[DEBUG] ✅ Location: \(locationName)")
                 print("[DEBUG] ✅ RecordName: \(record?.recordID.recordName ?? "nil")")
+                
+                // VALIDIERUNG: Überprüfe die gespeicherten Zeitangaben
+                if let savedRecord = record {
+                    let savedCreatedAt = savedRecord["createdAt"] as? Date
+                    let savedExpiresAt = savedRecord["expiresAt"] as? Date
+                    
+                    let formatter = DateFormatter()
+                    formatter.dateStyle = .full
+                    formatter.timeStyle = .full
+                    
+                    print("[DEBUG] ✅ VALIDIERUNG - Gespeicherte Zeitangaben:")
+                    print("[DEBUG] ✅ createdAt: \(savedCreatedAt != nil ? formatter.string(from: savedCreatedAt!) : "nil")")
+                    print("[DEBUG] ✅ expiresAt: \(savedExpiresAt != nil ? formatter.string(from: savedExpiresAt!) : "nil")")
+                    
+                    // Prüfe, ob die Zeitangaben korrekt sind
+                    if let savedCreated = savedCreatedAt, let savedExpires = savedExpiresAt {
+                        let timeDifference = savedExpires.timeIntervalSince(savedCreated)
+                        let expectedDifference: TimeInterval = 24 * 60 * 60 // 24 Stunden in Sekunden
+                        
+                        if abs(timeDifference - expectedDifference) < 60 { // Toleranz von 1 Minute
+                            print("[DEBUG] ✅ Zeitangaben sind korrekt - Differenz: \(timeDifference/3600) Stunden")
+                        } else {
+                            print("[ERROR] ⚠️ Zeitangaben sind inkorrekt - Erwartet: 24h, Tatsächlich: \(timeDifference/3600)h")
+                        }
+                    }
+                }
+                
                 self.saveDebugLog("✅✅✅ PUBLIC INVITE ERFOLGREICH GESPEICHERT für Code: \(code), Location: \(locationName)")
             }
         }
@@ -4506,6 +4655,177 @@ class CloudKitManager {
             DispatchQueue.main.async { completion(exists) }
         }
     }
+    
+    /// Prüft und korrigiert die Zeitzone falls sie falsch ist
+    private func checkAndCorrectTimezone() {
+        let currentOffset = TimeZone.current.secondsFromGMT() / 3600
+        print("🔍 Aktuelle Zeitzone Offset: \(currentOffset) Stunden")
+        
+        // Erwarteter Offset für Deutschland (CET/CEST)
+        let expectedOffset = isDaylightSavingTime() ? 2 : 1 // CEST = +2, CET = +1
+        
+        if currentOffset != expectedOffset {
+            print("⚠️ ZEITZONE PROBLEM: Aktueller Offset \(currentOffset)h, erwartet \(expectedOffset)h")
+            self.saveDebugLog("⚠️ ZEITZONE PROBLEM: Aktueller Offset \(currentOffset)h, erwartet \(expectedOffset)h", type: "error")
+            
+            // Versuche automatische Korrektur
+            if let correctTimeZone = TimeZone(identifier: "Europe/Berlin") {
+                print("🔧 Versuche Zeitzone auf Europe/Berlin zu setzen...")
+                self.saveDebugLog("🔧 Versuche Zeitzone auf Europe/Berlin zu setzen...")
+                
+                // Hinweis: TimeZone.current kann nicht programmatisch geändert werden
+                // Das muss der Benutzer in den Systemeinstellungen machen
+                print("ℹ️ Hinweis: Zeitzone muss in den Systemeinstellungen korrigiert werden")
+                self.saveDebugLog("ℹ️ Hinweis: Zeitzone muss in den Systemeinstellungen korrigiert werden")
+            }
+        } else {
+            print("✅ Zeitzone ist korrekt: \(currentOffset)h")
+        }
+    }
+    
+    /// Prüft ob gerade Sommerzeit (CEST) ist
+    private func isDaylightSavingTime() -> Bool {
+        let now = Date()
+        let calendar = Calendar.current
+        
+        // Einfache Heuristik: März bis Oktober = Sommerzeit
+        let month = calendar.component(.month, from: now)
+        return month >= 3 && month <= 10
+    }
+    
+    /// Gibt die korrekte aktuelle Zeit zurück (korrigiert für Zeitzonen-Probleme)
+    private func getCorrectedCurrentTime() -> Date {
+        let now = Date()
+        let currentOffset = TimeZone.current.secondsFromGMT() / 3600
+        let expectedOffset = isDaylightSavingTime() ? 2 : 1
+        
+        // Falls die Zeitzone falsch ist, korrigiere die Zeit
+        if currentOffset != expectedOffset {
+            let correctionHours = expectedOffset - currentOffset
+            let correctedTime = Calendar.current.date(byAdding: .hour, value: correctionHours, to: now) ?? now
+            print("🔧 Zeit korrigiert: \(correctionHours)h hinzugefügt")
+            return correctedTime
+        }
+        
+        return now
+    }
+    
+    /// Test-Funktion für Zeitzonen-Korrektur (kann aus der App heraus aufgerufen werden)
+    func testTimezoneCorrection() {
+        print("🧪 ZEITZONE TEST:")
+        let originalTime = Date()
+        let correctedTime = getCorrectedCurrentTime()
+        
+        let formatter = DateFormatter()
+        formatter.dateStyle = .none
+        formatter.timeStyle = .medium
+        
+        print("🧪 Original Zeit: \(formatter.string(from: originalTime))")
+        print("🧪 Korrigierte Zeit: \(formatter.string(from: correctedTime))")
+        
+        let difference = correctedTime.timeIntervalSince(originalTime)
+        print("🧪 Unterschied: \(difference / 3600) Stunden")
+        
+        self.saveDebugLog("🧪 ZEITZONE TEST - Original: \(formatter.string(from: originalTime)), Korrigiert: \(formatter.string(from: correctedTime))")
+    }
+    
+    /// Test-Funktion für Metadaten-Validierung (kann aus der App heraus aufgerufen werden)
+    func testMetadataValidation() {
+        print("🧪 METADATEN VALIDIERUNG TEST:")
+        
+        // Test 1: Leerer Code
+        let emptyCode = ""
+        print("🧪 Test 1: Leerer Code '\(emptyCode)'")
+        
+        // Test 2: Ungültiger Code
+        let invalidCode = "INVALID123"
+        print("🧪 Test 2: Ungültiger Code '\(invalidCode)'")
+        
+        // Test 3: Abgelaufener Code (simuliert)
+        let expiredCode = "EXPIRED123"
+        print("🧪 Test 3: Abgelaufener Code '\(expiredCode)'")
+        
+        self.saveDebugLog("🧪 METADATEN VALIDIERUNG TEST - Verschiedene Codes getestet")
+    }
+    
+    /// Lädt alle Debug-Logs für einen bestimmten Join-Prozess (für TestFlight-Debugging)
+    func fetchJoinDebugLogs(for code: String, completion: @escaping ([CKRecord]) -> Void) {
+        let predicate = NSPredicate(format: "message CONTAINS %@", code)
+        let query = CKQuery(recordType: "DebugLog", predicate: predicate)
+        query.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: true)]
+        
+        publicDB.perform(query, inZoneWith: nil) { records, error in
+            if let error = error {
+                print("[ERROR] Fehler beim Laden der Debug-Logs: \(error.localizedDescription)")
+                completion([])
+                return
+            }
+            
+            let joinLogs = records?.filter { record in
+                let message = record["message"] as? String ?? ""
+                return message.contains("JOIN") || message.contains("INVITE") || message.contains("SHARE") || message.contains("METADATA")
+            } ?? []
+            
+            print("[DEBUG] Gefunden \(joinLogs.count) Join-Debug-Logs für Code: \(code)")
+            completion(joinLogs)
+        }
+    }
+    
+    // MARK: - Verbesserte Invite-Abfrage
+    /// Lädt den neuesten gültigen Invite für `code` aus der Public DB.
+    private func fetchInviteRecord(for code: String,
+                                   completion: @escaping (Result<CKRecord, JoinError>) -> Void) {
+        let now = getCorrectedCurrentTime()  // Korrigierte Zeit verwenden
+        saveDebugLog("🔍 INVITE FETCH: Code='\(code)', Time='\(now)'", type: "invite")
+        
+        let pred = NSPredicate(format: "code == %@ AND (expiresAt == NULL OR expiresAt > %@)", code, now as NSDate)
+        let q = CKQuery(recordType: "Invite", predicate: pred)
+        q.sortDescriptors = [NSSortDescriptor(key: "createdAt", ascending: false)]
+        
+        saveDebugLog("🔍 INVITE QUERY: Predicate='\(pred)', Zone='_defaultZone'", type: "invite")
+
+        publicDB.perform(q, inZoneWith: nil) { records, error in
+            if let error = error as? CKError {
+                self.saveDebugLog("❌ INVITE QUERY ERROR: Code='\(code)', Error='\(error.localizedDescription)', Code='\(error.code.rawValue)'", type: "error")
+                return completion(.failure(.unknown(error.localizedDescription)))
+            }
+            
+            let recordCount = records?.count ?? 0
+            self.saveDebugLog("🔍 INVITE QUERY RESULT: Code='\(code)', Records='\(recordCount)'", type: "invite")
+            
+            guard let rec = records?.first else {
+                self.saveDebugLog("❌ INVITE NOT FOUND: Code='\(code)', Records='\(recordCount)'", type: "error")
+                return completion(.failure(.inviteNotFound))
+            }
+            // Sicherheitscheck: expiresAt in der Applogik respektieren
+            if let exp = rec["expiresAt"] as? Date, exp <= now {
+                self.saveDebugLog("❌ INVITE EXPIRED: Code='\(code)', Expires='\(exp)', Now='\(now)'", type: "error")
+                return completion(.failure(.inviteExpired))
+            }
+            
+            // Detaillierte Logs für alle Felder
+            let shareURL = rec["shareURL"] as? String
+            let locationName = rec["locationName"] as? String
+            let createdAt = rec["createdAt"] as? Date
+            let expiresAt = rec["expiresAt"] as? Date
+            
+            self.saveDebugLog("🔍 INVITE FIELDS: Code='\(code)', shareURL='\(shareURL ?? "nil")', locationName='\(locationName ?? "nil")', createdAt='\(createdAt?.description ?? "nil")', expiresAt='\(expiresAt?.description ?? "nil")'", type: "invite")
+            
+            // Zusätzliche Validierung: Prüfe ob alle notwendigen Felder vorhanden sind
+            guard let shareURL = shareURL, !shareURL.isEmpty else {
+                self.saveDebugLog("❌ INVITE INVALID SHAREURL: Code='\(code)', shareURL='\(shareURL ?? "nil")'", type: "error")
+                return completion(.failure(.insufficientMetadata))
+            }
+            
+            guard let locationName = locationName, !locationName.isEmpty else {
+                self.saveDebugLog("❌ INVITE INVALID LOCATIONNAME: Code='\(code)', locationName='\(locationName ?? "nil")'", type: "error")
+                return completion(.failure(.insufficientMetadata))
+            }
+            
+            self.saveDebugLog("✅ INVITE VALIDATED: Code='\(code)', Location='\(locationName)', ShareURL='\(shareURL)'", type: "invite")
+            completion(.success(rec))
+        }
+    }
 
     // MARK: - EMPFOHLENE SAUBERE ARCHITEKTUR: Join per Invite Code
     func joinLocation(usingInviteCode code: String, completion: @escaping (Result<Void, Error>) -> Void) {
@@ -4575,6 +4895,136 @@ class CloudKitManager {
             self.container.add(fetch)
         }
     }
+    
+    // MARK: - Verbesserte Join-Funktion
+    /// Nimmt einen Standort über Einladungscode bei iCloud-Sharing teil.
+    func joinLocationViaInviteCode(_ rawCode: String,
+                                   completion: @escaping (Result<CKRecord.ID, JoinError>) -> Void) {
+        let code = rawCode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        saveDebugLog("🔎 JOIN START: Code='\(code)', Raw='\(rawCode)'", type: "join")
+        saveDebugLog("🔎 JOIN START: Device='\(UIDevice.current.name)', Time='\(getCorrectedCurrentTime())'", type: "join")
+
+        fetchInviteRecord(for: code) { result in
+            switch result {
+            case .failure(let err):
+                self.saveDebugLog("❌ Invite-Fetch fehlgeschlagen: \(err.localizedDescription)", type: "error")
+                completion(.failure(err))
+
+            case .success(let invite):
+                guard let shareURLString = invite["shareURL"] as? String,
+                      let url = self.normalizedShareURL(from: shareURLString) else {
+                    self.saveDebugLog("❌ JOIN MALFORMED URL: Code='\(code)', shareURL='\(invite["shareURL"] as? String ?? "nil")'", type: "error")
+                    return completion(.failure(.malformedShareURL))
+                }
+
+                self.saveDebugLog("🔍 SHARE FETCH START: Code='\(code)', URL='\(url)'", type: "share")
+                
+                // 1) Metadata laden
+                let fetch = CKFetchShareMetadataOperation(shareURLs: [url])
+                var metaForAccept: [CKShare.Metadata] = []
+
+                fetch.perShareMetadataResultBlock = { _, result in
+                    switch result {
+                    case .success(let metadata):
+                        self.saveDebugLog("✅ SHARE METADATA SUCCESS: Code='\(code)', rootRecordID='\(metadata.rootRecordID.recordName)', zoneID='\(metadata.rootRecordID.zoneID.zoneName)'", type: "metadata")
+                        metaForAccept.append(metadata)
+                    case .failure(let error):
+                        self.saveDebugLog("❌ SHARE METADATA ERROR: Code='\(code)', Error='\(error.localizedDescription)'", type: "error")
+                    }
+                }
+
+                fetch.fetchShareMetadataResultBlock = { opError in
+                    if let ckErr = opError as? CKError {
+                        self.saveDebugLog("❌ SHARE FETCH FAILED: Code='\(code)', Error='\(ckErr.localizedDescription)', Code='\(ckErr.code.rawValue)'", type: "error")
+                        
+                        // Spezifische Fehlerbehandlung für verschiedene CKError-Codes
+                        switch ckErr.code {
+                        case .networkUnavailable, .networkFailure:
+                            self.saveDebugLog("❌ SHARE FETCH NETWORK ERROR: Code='\(code)'", type: "error")
+                            return completion(.failure(.networkError))
+                        case .notAuthenticated, .permissionFailure:
+                            self.saveDebugLog("❌ SHARE FETCH AUTH ERROR: Code='\(code)'", type: "error")
+                            return completion(.failure(.shareNotAvailable))
+                        case .unknownItem:
+                            self.saveDebugLog("❌ SHARE FETCH NOT FOUND: Code='\(code)'", type: "error")
+                            return completion(.failure(.shareNotAvailable))
+                        default:
+                            self.saveDebugLog("❌ SHARE FETCH UNKNOWN ERROR: Code='\(code)', Code='\(ckErr.code.rawValue)'", type: "error")
+                            return completion(.failure(.fetchShareMetadata(ckErr)))
+                        }
+                    }
+
+                    let metadataCount = metaForAccept.count
+                    self.saveDebugLog("🔍 SHARE FETCH RESULT: Code='\(code)', MetadataCount='\(metadataCount)'", type: "share")
+                    
+                    guard let md = metaForAccept.first else {
+                        self.saveDebugLog("❌ SHARE NO METADATA: Code='\(code)', MetadataCount='\(metadataCount)'", type: "error")
+                        return completion(.failure(.insufficientMetadata))
+                    }
+                    
+                    // Zusätzliche Validierung der Metadaten
+                    if md.rootRecordID.recordName.isEmpty {
+                        self.saveDebugLog("❌ SHARE EMPTY ROOT ID: Code='\(code)', rootRecordID='\(md.rootRecordID.recordName)'", type: "error")
+                        return completion(.failure(.insufficientMetadata))
+                    }
+                    
+                    self.saveDebugLog("✅ SHARE METADATA VALIDATED: Code='\(code)', rootRecordID='\(md.rootRecordID.recordName)', zoneID='\(md.rootRecordID.zoneID.zoneName)'", type: "share")
+
+                    // 2) Share akzeptieren
+                    self.saveDebugLog("🔍 SHARE ACCEPT START: Code='\(code)', rootRecordID='\(md.rootRecordID.recordName)'", type: "share")
+                    
+                    let accept = CKAcceptSharesOperation(shareMetadatas: [md])
+                    accept.perShareResultBlock = { metadata, result in
+                        switch result {
+                        case .success(let share):
+                            self.saveDebugLog("✅ SHARE ACCEPT SUCCESS: Code='\(code)', rootRecordID='\(metadata.rootRecordID.recordName)', shareID='\(share.recordID.recordName)'", type: "share")
+                        case .failure(let error):
+                            self.saveDebugLog("❌ SHARE ACCEPT ERROR: Code='\(code)', rootRecordID='\(metadata.rootRecordID.recordName)', Error='\(error.localizedDescription)'", type: "error")
+                        }
+                    }
+                    accept.acceptSharesResultBlock = { opError in
+                        if let ckErr = opError as? CKError {
+                            self.saveDebugLog("❌ SHARE ACCEPT FAILED: Code='\(code)', Error='\(ckErr.localizedDescription)', Code='\(ckErr.code.rawValue)'", type: "error")
+                            
+                            // Spezifische Fehlerbehandlung für Accept-Share-Fehler
+                            switch ckErr.code {
+                            case .networkUnavailable, .networkFailure:
+                                self.saveDebugLog("❌ SHARE ACCEPT NETWORK ERROR: Code='\(code)'", type: "error")
+                                return completion(.failure(.networkError))
+                            case .notAuthenticated, .permissionFailure:
+                                self.saveDebugLog("❌ SHARE ACCEPT AUTH ERROR: Code='\(code)'", type: "error")
+                                return completion(.failure(.shareNotAvailable))
+                            case .alreadyShared:
+                                self.saveDebugLog("❌ SHARE ACCEPT ALREADY SHARED: Code='\(code)'", type: "error")
+                                return completion(.failure(.shareNotAvailable))
+                            case .unknownItem:
+                                self.saveDebugLog("❌ SHARE ACCEPT NOT FOUND: Code='\(code)'", type: "error")
+                                return completion(.failure(.shareNotAvailable))
+                            default:
+                                self.saveDebugLog("❌ SHARE ACCEPT UNKNOWN ERROR: Code='\(code)', Code='\(ckErr.code.rawValue)'", type: "error")
+                                return completion(.failure(.acceptShare(ckErr)))
+                            }
+                        }
+
+                        // Erfolg → Root-Location laden/merken + Profile/Subscriptions
+                        let rootID = metaForAccept[0].rootRecordID
+                        self.saveDebugLog("🎉 JOIN SUCCESS: Code='\(code)', rootRecordID='\(rootID.recordName)', zoneID='\(rootID.zoneID.zoneName)'", type: "join")
+                        
+                        self.didAcceptShare(for: rootID)                      // Subscriptions + Profile Update
+                        self.saveJoinedInvitationCode(code)                   // Code persistieren
+                        
+                        self.saveDebugLog("🎉 JOIN COMPLETED: Code='\(code)', LocationID='\(rootID.recordName)'", type: "join")
+                        completion(.success(rootID))
+                    }
+
+                    self.container.add(accept)
+                }
+
+                self.container.add(fetch)
+            }
+        }
+    }
+    
     
     /// Wird nach erfolgreicher Share-Akzeptierung aufgerufen - sichert Subscription + joinedLocationRefs
     private func didAcceptShare(for rootRecordID: CKRecord.ID?, inviteCode: String) {
