@@ -4778,11 +4778,12 @@ class CloudKitManager {
         let now = getCorrectedCurrentTime()  // Korrigierte Zeit verwenden
         saveDebugLog("🔍 INVITE FETCH: Code='\(code)', Time='\(now)'", type: "invite")
         
-        let pred = NSPredicate(format: "code == %@ AND (expiresAt == NULL OR expiresAt > %@)", code, now as NSDate)
+        // Sichere Predicate-Syntax für CloudKit
+        let pred = NSPredicate(format: "code == %@", code)
         let q = CKQuery(recordType: "Invite", predicate: pred)
         q.sortDescriptors = [NSSortDescriptor(key: "createdAt", ascending: false)]
         
-        saveDebugLog("🔍 INVITE QUERY: Predicate='\(pred)', Zone='_defaultZone'", type: "invite")
+        saveDebugLog("🔍 INVITE QUERY: Predicate='\(pred)', Zone='_defaultZone', Time='\(now)'", type: "invite")
 
         publicDB.perform(q, inZoneWith: nil) { records, error in
             if let error = error as? CKError {
@@ -4797,10 +4798,17 @@ class CloudKitManager {
                 self.saveDebugLog("❌ INVITE NOT FOUND: Code='\(code)', Records='\(recordCount)'", type: "error")
                 return completion(.failure(.inviteNotFound))
             }
-            // Sicherheitscheck: expiresAt in der Applogik respektieren
-            if let exp = rec["expiresAt"] as? Date, exp <= now {
-                self.saveDebugLog("❌ INVITE EXPIRED: Code='\(code)', Expires='\(exp)', Now='\(now)'", type: "error")
-                return completion(.failure(.inviteExpired))
+            
+            // Sicherheitscheck: expiresAt in der Applogik respektieren (nach dem Fetch)
+            if let exp = rec["expiresAt"] as? Date {
+                if exp <= now {
+                    self.saveDebugLog("❌ INVITE EXPIRED: Code='\(code)', Expires='\(exp)', Now='\(now)'", type: "error")
+                    return completion(.failure(.inviteExpired))
+                } else {
+                    self.saveDebugLog("✅ INVITE NOT EXPIRED: Code='\(code)', Expires='\(exp)', Now='\(now)'", type: "invite")
+                }
+            } else {
+                self.saveDebugLog("✅ INVITE NO EXPIRY: Code='\(code)', expiresAt=nil", type: "invite")
             }
             
             // Detaillierte Logs für alle Felder
