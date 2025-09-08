@@ -4963,6 +4963,7 @@ class CloudKitManager {
     /// Testet alle Debug-Funktionen manuell (für Production-Debugging)
     func testAllDebugFunctions() {
         print("🧪 TESTE ALLE DEBUG-FUNKTIONEN...")
+        saveDebugLog("🧪 TESTE ALLE DEBUG-FUNKTIONEN - START", type: "test")
         
         // Test 1: Umgebungs-Info
         logEnvironmentInfo()
@@ -4980,6 +4981,15 @@ class CloudKitManager {
         testJoinProcessWithLogging(for: randomCode)
         
         print("🧪 ALLE DEBUG-FUNKTIONEN GETESTET")
+        saveDebugLog("🧪 ALLE DEBUG-FUNKTIONEN GETESTET - ENDE", type: "test")
+    }
+    
+    /// Einfacher Test für Production-Debugging
+    func simpleDebugTest() {
+        saveDebugLog("🧪 SIMPLE DEBUG TEST - Build 28+", type: "test")
+        saveDebugLog("🧪 SIMPLE DEBUG TEST - Zeit: \(Date())", type: "test")
+        saveDebugLog("🧪 SIMPLE DEBUG TEST - Device: \(UIDevice.current.name)", type: "test")
+        print("🧪 SIMPLE DEBUG TEST ausgeführt")
     }
     
     /// Löscht alle Debug-Logs (nur für Development/Testing)

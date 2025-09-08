@@ -64,6 +64,9 @@ class AppDelegate: NSObject, UIApplicationDelegate, CLLocationManagerDelegate, U
         // DEBUG TEST: Teste alle Debug-Funktionen manuell
         CloudKitManager.shared.testAllDebugFunctions()
         
+        // SIMPLE DEBUG TEST: Einfacher Test für Build 28+
+        CloudKitManager.shared.simpleDebugTest()
+        
         // CLEANUP TEST: Teste Debug-Log-Löschung (nur für Development)
         // CloudKitManager.shared.clearOldDebugLogs(olderThanDays: 1) { success in
         //     print("🧹 Debug-Log-Cleanup: \(success ? "Erfolgreich" : "Fehlgeschlagen")")
