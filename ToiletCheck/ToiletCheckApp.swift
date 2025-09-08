@@ -61,6 +61,9 @@ class AppDelegate: NSObject, UIApplicationDelegate, CLLocationManagerDelegate, U
         // JOIN TEST: Teste Join-Prozess mit einem echten Code (nur für Debugging)
         CloudKitManager.shared.testRealJoinProcess()
         
+        // DEBUG TEST: Teste alle Debug-Funktionen manuell
+        CloudKitManager.shared.testAllDebugFunctions()
+        
         // CLEANUP TEST: Teste Debug-Log-Löschung (nur für Development)
         // CloudKitManager.shared.clearOldDebugLogs(olderThanDays: 1) { success in
         //     print("🧹 Debug-Log-Cleanup: \(success ? "Erfolgreich" : "Fehlgeschlagen")")

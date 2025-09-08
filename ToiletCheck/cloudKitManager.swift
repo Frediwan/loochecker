@@ -4960,6 +4960,28 @@ class CloudKitManager {
         testJoinProcessWithLogging(for: code)
     }
     
+    /// Testet alle Debug-Funktionen manuell (für Production-Debugging)
+    func testAllDebugFunctions() {
+        print("🧪 TESTE ALLE DEBUG-FUNKTIONEN...")
+        
+        // Test 1: Umgebungs-Info
+        logEnvironmentInfo()
+        
+        // Test 2: URL-Normalisierung
+        let testURL = URL(string: "https://www.icloud.com/share/039r804zzoaIMgHLiYolEzbBQ#Testort")!
+        let normalized = normalizedShareURLString(testURL)
+        saveDebugLog("🧪 URL NORMALIZATION TEST: '\(testURL.absoluteString)' → '\(normalized)'", type: "test")
+        
+        // Test 3: Zeitstempel-Test
+        createTestDebugLogWithCurrentDate()
+        
+        // Test 4: Join-Test mit zufälligem Code
+        let randomCode = generateTestInvitationCode()
+        testJoinProcessWithLogging(for: randomCode)
+        
+        print("🧪 ALLE DEBUG-FUNKTIONEN GETESTET")
+    }
+    
     /// Löscht alle Debug-Logs (nur für Development/Testing)
     func clearAllDebugLogs(completion: @escaping (Bool) -> Void) {
         print("🗑️ LÖSCHE ALLE DEBUG-LOGS...")
