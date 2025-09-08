@@ -521,9 +521,15 @@ class CloudKitManager {
         print("[\(type.uppercased())] \(message)")
         
         // Für Join-Prozess: Alle Logs in CloudKit speichern
-        let shouldSaveToCloudKit = type == "error" || type == "join" || type == "invite" || type == "share" || type == "metadata"
+        let shouldSaveToCloudKit = type == "error" || type == "join" || type == "invite" || type == "share" || type == "metadata" || type == "debug"
         
         if shouldSaveToCloudKit {
+            saveDebugLogToCloudKit(message, type: type)
+        }
+    }
+    
+    /// Speichert Debug-Log direkt in CloudKit DebugLog Tabelle
+    private func saveDebugLogToCloudKit(_ message: String, type: String) {
         let record = CKRecord(recordType: "DebugLog")
         record["message"] = message
         record["type"] = type
@@ -543,7 +549,8 @@ class CloudKitManager {
         publicDB.save(record) { record, error in
             if let error = error {
                 print("[ERROR] Fehler beim Speichern des Debug-Logs: \(error.localizedDescription)")
-                }
+            } else {
+                print("[DEBUG] Debug-Log erfolgreich in CloudKit gespeichert: \(message)")
             }
         }
     }
@@ -4746,6 +4753,204 @@ class CloudKitManager {
         print("🧪 Test 3: Abgelaufener Code '\(expiredCode)'")
         
         self.saveDebugLog("🧪 METADATEN VALIDIERUNG TEST - Verschiedene Codes getestet")
+    }
+    
+    /// Test-Funktion: Überprüft ob Debug-Logs in CloudKit gespeichert werden
+    func testDebugLogCloudKit() {
+        saveDebugLog("🧪 CLOUDKIT DEBUG TEST: Teste ob Logs in CloudKit gespeichert werden", type: "debug")
+        saveDebugLog("🧪 CLOUDKIT DEBUG TEST: Zeitstempel: \(getCorrectedCurrentTime())", type: "debug")
+        saveDebugLog("🧪 CLOUDKIT DEBUG TEST: Device: \(UIDevice.current.name)", type: "debug")
+        saveDebugLog("🧪 CLOUDKIT DEBUG TEST: App Version: \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown")", type: "debug")
+        saveDebugLog("🧪 CLOUDKIT DEBUG TEST: Build: \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "unknown")", type: "debug")
+        saveDebugLog("🧪 CLOUDKIT DEBUG TEST: Timezone: \(TimeZone.current.identifier)", type: "debug")
+        saveDebugLog("🧪 CLOUDKIT DEBUG TEST: Locale: \(Locale.current.identifier)", type: "debug")
+        
+        // Teste verschiedene Log-Typen
+        saveDebugLog("🧪 CLOUDKIT DEBUG TEST: Join-Log", type: "join")
+        saveDebugLog("🧪 CLOUDKIT DEBUG TEST: Invite-Log", type: "invite")
+        saveDebugLog("🧪 CLOUDKIT DEBUG TEST: Share-Log", type: "share")
+        saveDebugLog("🧪 CLOUDKIT DEBUG TEST: Metadata-Log", type: "metadata")
+        saveDebugLog("🧪 CLOUDKIT DEBUG TEST: Error-Log", type: "error")
+        
+        print("🧪 CLOUDKIT DEBUG TEST: Alle Test-Logs wurden gesendet")
+    }
+    
+    /// Debug-Funktion: Analysiert Metadaten für einen bestimmten Code
+    func debugMetadataForCode(_ code: String, completion: @escaping (String) -> Void) {
+        saveDebugLog("🔍 METADATA DEBUG START: Code='\(code)'", type: "debug")
+        
+        // 1. Lade Invite-Record
+        let pred = NSPredicate(format: "code == %@", code)
+        let q = CKQuery(recordType: "Invite", predicate: pred)
+        
+        publicDB.perform(q, inZoneWith: nil) { records, error in
+            if let error = error {
+                let errorMsg = "❌ METADATA DEBUG ERROR: \(error.localizedDescription)"
+                self.saveDebugLog(errorMsg, type: "error")
+                completion(errorMsg)
+                return
+            }
+            
+            guard let record = records?.first else {
+                let errorMsg = "❌ METADATA DEBUG: Kein Invite-Record gefunden für Code '\(code)'"
+                self.saveDebugLog(errorMsg, type: "error")
+                completion(errorMsg)
+                return
+            }
+            
+            // 2. Analysiere alle Felder
+            let code = record["code"] as? String ?? "nil"
+            let locationName = record["locationName"] as? String ?? "nil"
+            let shareURL = record["shareURL"] as? String ?? "nil"
+            let createdAt = record["createdAt"] as? Date
+            let expiresAt = record["expiresAt"] as? Date
+            let ownerRef = record["ownerRef"] as? String ?? "nil"
+            
+            let analysis = """
+            🔍 METADATA ANALYSIS für Code '\(code)':
+            - code: '\(code)'
+            - locationName: '\(locationName)'
+            - shareURL: '\(shareURL)'
+            - createdAt: '\(createdAt?.description ?? "nil")'
+            - expiresAt: '\(expiresAt?.description ?? "nil")'
+            - ownerRef: '\(ownerRef)'
+            - shareURL length: \(shareURL.count) Zeichen
+            - shareURL valid: \(URL(string: shareURL) != nil)
+            """
+            
+            self.saveDebugLog(analysis, type: "debug")
+            
+            // 3. Teste Share-URL
+            if let url = URL(string: shareURL) {
+                self.saveDebugLog("🔍 TESTING SHARE URL: \(url)", type: "debug")
+                
+                let fetch = CKFetchShareMetadataOperation(shareURLs: [url])
+                fetch.perShareMetadataResultBlock = { _, result in
+                    switch result {
+                    case .success(let metadata):
+                        let successMsg = """
+                        ✅ SHARE METADATA SUCCESS:
+                        - rootRecordID: '\(metadata.rootRecordID.recordName)'
+                        - zoneID: '\(metadata.rootRecordID.zoneID.zoneName)'
+                        - shareID: '\(metadata.share.recordID.recordName)'
+                        - permissions: \(metadata.share.participants.count) Teilnehmer
+                        """
+                        self.saveDebugLog(successMsg, type: "debug")
+                        completion(analysis + "\n" + successMsg)
+                        
+                    case .failure(let error):
+                        let errorMsg = """
+                        ❌ SHARE METADATA FAILED:
+                        - Error: '\(error.localizedDescription)'
+                        - Code: '\(code)'
+                        - URL: '\(shareURL)'
+                        """
+                        self.saveDebugLog(errorMsg, type: "error")
+                        completion(analysis + "\n" + errorMsg)
+                    }
+                }
+                
+                fetch.fetchShareMetadataResultBlock = { result in
+                    switch result {
+                    case .success:
+                        // Erfolg wird bereits in perShareMetadataResultBlock behandelt
+                        break
+                    case .failure(let error):
+                        let errorMsg = "❌ SHARE FETCH OPERATION FAILED: \(error.localizedDescription)"
+                        self.saveDebugLog(errorMsg, type: "error")
+                        completion(analysis + "\n" + errorMsg)
+                    }
+                }
+                
+                self.container.add(fetch)
+            } else {
+                let errorMsg = "❌ INVALID SHARE URL: '\(shareURL)'"
+                self.saveDebugLog(errorMsg, type: "error")
+                completion(analysis + "\n" + errorMsg)
+            }
+        }
+    }
+    
+    /// Test-Funktion: Join mit ignorierten Metadaten (für Debugging)
+    func joinLocationWithIgnoredMetadata(_ code: String, completion: @escaping (Result<CKRecord.ID, JoinError>) -> Void) {
+        saveDebugLog("🧪 JOIN WITH IGNORED METADATA: Code='\(code)'", type: "debug")
+        
+        // 1. Lade Invite-Record (ohne Metadaten-Validierung)
+        let pred = NSPredicate(format: "code == %@", code)
+        let q = CKQuery(recordType: "Invite", predicate: pred)
+        
+        publicDB.perform(q, inZoneWith: nil) { records, error in
+            if let error = error {
+                self.saveDebugLog("❌ INVITE FETCH ERROR: \(error.localizedDescription)", type: "error")
+                return completion(.failure(.unknown(error.localizedDescription)))
+            }
+            
+            guard let record = records?.first else {
+                self.saveDebugLog("❌ INVITE NOT FOUND: Code='\(code)'", type: "error")
+                return completion(.failure(.inviteNotFound))
+            }
+            
+            // 2. Ignoriere Metadaten-Validierung und versuche direkten Join
+            let shareURL = record["shareURL"] as? String ?? ""
+            let locationName = record["locationName"] as? String ?? "Unknown"
+            
+            self.saveDebugLog("🧪 IGNORING METADATA: shareURL='\(shareURL)', locationName='\(locationName)'", type: "debug")
+            
+            // 3. Versuche Share-URL zu normalisieren
+            guard let url = self.normalizedShareURL(from: shareURL) else {
+                self.saveDebugLog("❌ CANNOT NORMALIZE URL: '\(shareURL)'", type: "error")
+                return completion(.failure(.malformedShareURL))
+            }
+            
+            // 4. Direkter Share-Fetch (ohne Validierung)
+            let fetch = CKFetchShareMetadataOperation(shareURLs: [url])
+            var metaForAccept: [CKShare.Metadata] = []
+            
+            fetch.perShareMetadataResultBlock = { _, result in
+                switch result {
+                case .success(let metadata):
+                    self.saveDebugLog("🧪 METADATA SUCCESS (IGNORED): rootRecordID='\(metadata.rootRecordID.recordName)'", type: "debug")
+                    metaForAccept.append(metadata)
+                case .failure(let error):
+                    self.saveDebugLog("🧪 METADATA FAILED (IGNORED): \(error.localizedDescription)", type: "debug")
+                }
+            }
+            
+            fetch.fetchShareMetadataResultBlock = { result in
+                switch result {
+                case .success:
+                    // Erfolg wird bereits in perShareMetadataResultBlock behandelt
+                    break
+                case .failure(let error):
+                    self.saveDebugLog("🧪 FETCH FAILED (IGNORED): \(error.localizedDescription)", type: "debug")
+                    return completion(.failure(.fetchShareMetadata(error as! CKError)))
+                }
+                
+                // 5. Akzeptiere Share auch ohne vollständige Metadaten
+                if let md = metaForAccept.first {
+                    self.saveDebugLog("🧪 ACCEPTING SHARE (IGNORED): rootRecordID='\(md.rootRecordID.recordName)'", type: "debug")
+                    
+                    let accept = CKAcceptSharesOperation(shareMetadatas: [md])
+                    accept.acceptSharesResultBlock = { result in
+                        switch result {
+                        case .success:
+                            self.saveDebugLog("🧪 JOIN SUCCESS (IGNORED): Code='\(code)'", type: "debug")
+                            completion(.success(md.rootRecordID))
+                        case .failure(let error):
+                            self.saveDebugLog("🧪 JOIN FAILED (IGNORED): \(error.localizedDescription)", type: "debug")
+                            completion(.failure(.acceptShare(error as! CKError)))
+                        }
+                    }
+                    
+                    self.container.add(accept)
+                } else {
+                    self.saveDebugLog("🧪 NO METADATA TO ACCEPT (IGNORED)", type: "debug")
+                    completion(.failure(.insufficientMetadata))
+                }
+            }
+            
+            self.container.add(fetch)
+        }
     }
     
     /// Lädt alle Debug-Logs für einen bestimmten Join-Prozess (für TestFlight-Debugging)

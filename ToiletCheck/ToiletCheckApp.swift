@@ -40,6 +40,9 @@ class AppDelegate: NSObject, UIApplicationDelegate, CLLocationManagerDelegate, U
         // ZEITZONE TEST: Teste Zeitzonen-Korrektur
         CloudKitManager.shared.testTimezoneCorrection()
         
+        // CLOUDKIT DEBUG TEST: Teste ob Debug-Logs in CloudKit gespeichert werden
+        CloudKitManager.shared.testDebugLogCloudKit()
+        
         // Diagnose: Notification Settings
         UNUserNotificationCenter.current().getNotificationSettings { settings in
             DispatchQueue.main.async {
