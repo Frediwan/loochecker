@@ -61,6 +61,11 @@ class AppDelegate: NSObject, UIApplicationDelegate, CLLocationManagerDelegate, U
         // JOIN TEST: Teste Join-Prozess mit einem echten Code (nur für Debugging)
         CloudKitManager.shared.testRealJoinProcess()
         
+        // CLEANUP TEST: Teste Debug-Log-Löschung (nur für Development)
+        // CloudKitManager.shared.clearOldDebugLogs(olderThanDays: 1) { success in
+        //     print("🧹 Debug-Log-Cleanup: \(success ? "Erfolgreich" : "Fehlgeschlagen")")
+        // }
+        
         // Diagnose: Notification Settings
         UNUserNotificationCenter.current().getNotificationSettings { settings in
             DispatchQueue.main.async {

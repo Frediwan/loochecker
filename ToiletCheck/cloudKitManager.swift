@@ -4997,6 +4997,99 @@ class CloudKitManager {
         testJoinProcessWithLogging(for: code)
     }
     
+    /// Löscht alle Debug-Logs (nur für Development/Testing)
+    func clearAllDebugLogs(completion: @escaping (Bool) -> Void) {
+        print("🗑️ LÖSCHE ALLE DEBUG-LOGS...")
+        saveDebugLog("🗑️ LÖSCHE ALLE DEBUG-LOGS - Start", type: "cleanup")
+        
+        let query = CKQuery(recordType: "DebugLog", predicate: NSPredicate(value: true))
+        publicDB.perform(query, inZoneWith: nil) { records, error in
+            if let error = error {
+                print("[ERROR] Fehler beim Laden der Debug-Logs zum Löschen: \(error.localizedDescription)")
+                self.saveDebugLog("❌ Fehler beim Laden der Debug-Logs: \(error.localizedDescription)", type: "cleanup")
+                completion(false)
+                return
+            }
+            
+            guard let records = records, !records.isEmpty else {
+                print("📊 Keine Debug-Logs zum Löschen gefunden")
+                self.saveDebugLog("📊 Keine Debug-Logs zum Löschen gefunden", type: "cleanup")
+                completion(true)
+                return
+            }
+            
+            print("📊 Gefunden: \(records.count) Debug-Logs zum Löschen")
+            self.saveDebugLog("📊 Gefunden: \(records.count) Debug-Logs zum Löschen", type: "cleanup")
+            
+            let recordIDs = records.map { $0.recordID }
+            let deleteOperation = CKModifyRecordsOperation(recordsToSave: nil, recordIDsToDelete: recordIDs)
+            
+            deleteOperation.modifyRecordsResultBlock = { result in
+                switch result {
+                case .success:
+                    print("✅ Alle Debug-Logs erfolgreich gelöscht: \(records.count) Einträge")
+                    self.saveDebugLog("✅ Alle Debug-Logs erfolgreich gelöscht: \(records.count) Einträge", type: "cleanup")
+                    completion(true)
+                    
+                case .failure(let error):
+                    print("[ERROR] Fehler beim Löschen der Debug-Logs: \(error.localizedDescription)")
+                    self.saveDebugLog("❌ Fehler beim Löschen der Debug-Logs: \(error.localizedDescription)", type: "cleanup")
+                    completion(false)
+                }
+            }
+            
+            self.publicDB.add(deleteOperation)
+        }
+    }
+    
+    /// Löscht Debug-Logs älter als X Tage
+    func clearOldDebugLogs(olderThanDays days: Int, completion: @escaping (Bool) -> Void) {
+        let cutoffDate = Calendar.current.date(byAdding: .day, value: -days, to: Date()) ?? Date()
+        let predicate = NSPredicate(format: "timestamp < %@", cutoffDate as NSDate)
+        
+        print("🗑️ LÖSCHE DEBUG-LOGS ÄLTER ALS \(days) TAGE...")
+        saveDebugLog("🗑️ LÖSCHE DEBUG-LOGS ÄLTER ALS \(days) TAGE - Start", type: "cleanup")
+        
+        let query = CKQuery(recordType: "DebugLog", predicate: predicate)
+        publicDB.perform(query, inZoneWith: nil) { records, error in
+            if let error = error {
+                print("[ERROR] Fehler beim Laden alter Debug-Logs: \(error.localizedDescription)")
+                self.saveDebugLog("❌ Fehler beim Laden alter Debug-Logs: \(error.localizedDescription)", type: "cleanup")
+                completion(false)
+                return
+            }
+            
+            guard let records = records, !records.isEmpty else {
+                print("📊 Keine alten Debug-Logs zum Löschen gefunden")
+                self.saveDebugLog("📊 Keine alten Debug-Logs zum Löschen gefunden", type: "cleanup")
+                completion(true)
+                return
+            }
+            
+            print("📊 Gefunden: \(records.count) alte Debug-Logs zum Löschen")
+            self.saveDebugLog("📊 Gefunden: \(records.count) alte Debug-Logs zum Löschen", type: "cleanup")
+            
+            let recordIDs = records.map { $0.recordID }
+            let deleteOperation = CKModifyRecordsOperation(recordsToSave: nil, recordIDsToDelete: recordIDs)
+            
+            deleteOperation.modifyRecordsResultBlock = { result in
+                switch result {
+                case .success:
+                    print("✅ Alte Debug-Logs erfolgreich gelöscht: \(records.count) Einträge")
+                    self.saveDebugLog("✅ Alte Debug-Logs erfolgreich gelöscht: \(records.count) Einträge", type: "cleanup")
+                    completion(true)
+                    
+                case .failure(let error):
+                    print("[ERROR] Fehler beim Löschen alter Debug-Logs: \(error.localizedDescription)")
+                    self.saveDebugLog("❌ Fehler beim Löschen alter Debug-Logs: \(error.localizedDescription)", type: "cleanup")
+                    completion(false)
+                }
+            }
+            
+            self.publicDB.add(deleteOperation)
+        }
+    }
+    
     /// Test-Funktion für Metadaten-Validierung (kann aus der App heraus aufgerufen werden)
     func testMetadataValidation() {
         print("🧪 METADATEN VALIDIERUNG TEST:")
