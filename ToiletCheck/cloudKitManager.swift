@@ -677,43 +677,6 @@ class CloudKitManager {
         }
     }
     
-    /// Löscht alle Debug-Logs aus der Public Database
-    func clearAllDebugLogs(completion: @escaping (Bool) -> Void) {
-        print("[DEBUG] Lösche alle Debug-Logs...")
-        
-        let predicate = NSPredicate(value: true) // Alle Records
-        let query = CKQuery(recordType: "DebugLog", predicate: predicate)
-        
-        publicDB.perform(query, inZoneWith: nil) { records, error in
-            if let error = error {
-                print("[ERROR] Fehler beim Laden der Debug-Logs: \(error.localizedDescription)")
-                DispatchQueue.main.async { completion(false) }
-                return
-            }
-            
-            guard let records = records, !records.isEmpty else {
-                print("[DEBUG] Keine Debug-Logs zum Löschen gefunden")
-                DispatchQueue.main.async { completion(true) }
-                return
-            }
-            
-            print("[DEBUG] Lösche \(records.count) Debug-Logs...")
-            
-            let deleteOperation = CKModifyRecordsOperation(recordsToSave: nil, recordIDsToDelete: records.map { $0.recordID })
-            deleteOperation.modifyRecordsResultBlock = { result in
-                switch result {
-                case .success:
-                    print("[DEBUG] Alle Debug-Logs erfolgreich gelöscht")
-                    DispatchQueue.main.async { completion(true) }
-                case .failure(let error):
-                    print("[ERROR] Fehler beim Löschen der Debug-Logs: \(error.localizedDescription)")
-                    DispatchQueue.main.async { completion(false) }
-                }
-            }
-            
-            self.publicDB.add(deleteOperation)
-        }
-    }
     
     /// NEU: Erstellt eine neue Location mit allen Toiletten im neuen Schema
     func createLocation(_ location: LocationProfile, completion: @escaping (Bool) -> Void) {
