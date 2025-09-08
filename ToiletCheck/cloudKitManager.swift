@@ -4992,6 +4992,45 @@ class CloudKitManager {
         print("🧪 SIMPLE DEBUG TEST ausgeführt")
     }
     
+    /// Minimaler Test - nur ein Log
+    func minimalDebugTest() {
+        saveDebugLog("🧪 MINIMAL TEST - Build 29+ - \(Date())", type: "test")
+        print("🧪 MINIMAL TEST ausgeführt")
+    }
+    
+    /// Direkter CloudKit-Write-Test (ohne saveDebugLog Wrapper)
+    func directCloudKitWriteTest() {
+        print("🧪 DIRECT CLOUDKIT WRITE TEST - Start")
+        
+        let record = CKRecord(recordType: "DebugLog")
+        record["message"] = "🧪 DIRECT WRITE TEST - Build 29+ - \(Date())" as CKRecordValue
+        record["type"] = "direct_test" as CKRecordValue
+        record["timestamp"] = Date() as CKRecordValue
+        record["timestampRaw"] = Date().timeIntervalSince1970 as CKRecordValue
+        record["device"] = UIDevice.current.name as CKRecordValue
+        record["appVersion"] = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown" as CKRecordValue
+        record["buildNumber"] = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "unknown" as CKRecordValue
+        record["timezone"] = TimeZone.current.identifier as CKRecordValue
+        record["locale"] = Locale.current.identifier as CKRecordValue
+        record["environment"] = getCloudKitEnvironment() as CKRecordValue
+        record["isTestFlight"] = isTestFlightBuild() as CKRecordValue
+        record["bundleIdentifier"] = Bundle.main.bundleIdentifier ?? "unknown" as CKRecordValue
+        
+        publicDB.save(record) { [weak self] savedRecord, error in
+            DispatchQueue.main.async {
+                if let error = error {
+                    print("❌ DIRECT WRITE TEST FAILED: \(error)")
+                } else if let savedRecord = savedRecord {
+                    print("✅ DIRECT WRITE TEST SUCCESS: \(savedRecord.recordID.recordName)")
+                } else {
+                    print("❌ DIRECT WRITE TEST: No record returned")
+                }
+            }
+        }
+        
+        print("🧪 DIRECT CLOUDKIT WRITE TEST - Sent")
+    }
+    
     /// Löscht alle Debug-Logs (nur für Development/Testing)
     func clearAllDebugLogs(completion: @escaping (Bool) -> Void) {
         print("🗑️ LÖSCHE ALLE DEBUG-LOGS...")

@@ -67,6 +67,12 @@ class AppDelegate: NSObject, UIApplicationDelegate, CLLocationManagerDelegate, U
         // SIMPLE DEBUG TEST: Einfacher Test für Build 28+
         CloudKitManager.shared.simpleDebugTest()
         
+        // MINIMAL DEBUG TEST: Nur ein Log für Build 29+
+        CloudKitManager.shared.minimalDebugTest()
+        
+        // DIRECT CLOUDKIT WRITE TEST: Direkter Write ohne saveDebugLog Wrapper
+        CloudKitManager.shared.directCloudKitWriteTest()
+        
         // CLEANUP TEST: Teste Debug-Log-Löschung (nur für Development)
         // CloudKitManager.shared.clearOldDebugLogs(olderThanDays: 1) { success in
         //     print("🧹 Debug-Log-Cleanup: \(success ? "Erfolgreich" : "Fehlgeschlagen")")
