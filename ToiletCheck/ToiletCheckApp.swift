@@ -43,6 +43,24 @@ class AppDelegate: NSObject, UIApplicationDelegate, CLLocationManagerDelegate, U
         // CLOUDKIT DEBUG TEST: Teste ob Debug-Logs in CloudKit gespeichert werden
         CloudKitManager.shared.testDebugLogCloudKit()
         
+        // CLOUDKIT STATUS CHECK: Überprüfe CloudKit-Status und Berechtigungen
+        CloudKitManager.shared.checkCloudKitStatus()
+        
+        // DIRECT CLOUDKIT TEST: Teste direkten CloudKit-Write
+        CloudKitManager.shared.testDirectCloudKitWrite()
+        
+        // TIMESTAMP TEST: Erstelle Test-Debug-Log mit aktuellem Datum
+        CloudKitManager.shared.createTestDebugLogWithCurrentDate()
+        
+        // DEBUG-LOG LOADING TEST: Teste das Laden der Debug-Logs
+        CloudKitManager.shared.testDebugLogLoading()
+        
+        // ENVIRONMENT INFO: Logge Umgebungs-Info für Production-Debugging
+        CloudKitManager.shared.logEnvironmentInfo()
+        
+        // JOIN TEST: Teste Join-Prozess mit einem echten Code (nur für Debugging)
+        CloudKitManager.shared.testRealJoinProcess()
+        
         // Diagnose: Notification Settings
         UNUserNotificationCenter.current().getNotificationSettings { settings in
             DispatchQueue.main.async {
