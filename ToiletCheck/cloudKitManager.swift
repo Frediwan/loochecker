@@ -5008,13 +5008,13 @@ class CloudKitManager {
         record["timestamp"] = Date() as CKRecordValue
         record["timestampRaw"] = Date().timeIntervalSince1970 as CKRecordValue
         record["device"] = UIDevice.current.name as CKRecordValue
-        record["appVersion"] = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown" as CKRecordValue
-        record["buildNumber"] = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "unknown" as CKRecordValue
+        record["appVersion"] = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown") as CKRecordValue
+        record["buildNumber"] = (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "unknown") as CKRecordValue
         record["timezone"] = TimeZone.current.identifier as CKRecordValue
         record["locale"] = Locale.current.identifier as CKRecordValue
         record["environment"] = getCloudKitEnvironment() as CKRecordValue
         record["isTestFlight"] = isTestFlightBuild() as CKRecordValue
-        record["bundleIdentifier"] = Bundle.main.bundleIdentifier ?? "unknown" as CKRecordValue
+        record["bundleIdentifier"] = (Bundle.main.bundleIdentifier ?? "unknown") as CKRecordValue
         
         publicDB.save(record) { [weak self] savedRecord, error in
             DispatchQueue.main.async {
